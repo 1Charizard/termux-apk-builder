@@ -171,7 +171,7 @@ bash ~/build.sh
 
 ```
 ============================================
-  APK 交互式构建脚本   v2.5.1
+  APK 交互式构建脚本   v0.0.0
   构建时间: 2026-xx-xx xx:xx:xx
   工具链目录: /data/data/com.termux/files/home/termux-apk-builder
   产出目录:   /data/data/com.termux/files/home/storage/shared/termux-apk-builder
