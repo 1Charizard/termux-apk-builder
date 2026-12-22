@@ -5,6 +5,7 @@
 [![Platform](https://img.shields.io/badge/platform-Termux%20%7C%20Android-brightgreen)](https://termux.dev)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Shell](https://img.shields.io/badge/shell-bash-4EAA25?logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
+[![Version](https://img.shields.io/badge/version-v2.3.0-blue)](https://github.com/1Charizard/termux-apk-builder/blob/main/VERSION)
 [![GitHub stars](https://img.shields.io/github/stars/1Charizard/termux-apk-builder?style=social)](https://github.com/1Charizard/termux-apk-builder)
 
 ## 🎯 30 秒上手
@@ -29,14 +30,14 @@ bash ~/build.sh
 
 `build.sh` 是一个在 **Termux** 里运行的交互式构建脚本。运行后粘贴项目根目录路径，脚本会自动完成：
 
-- 复制源码到 Termux 内部目录（规避共享存储权限问题）
+- 复制源码到 `~/termux-apk-builder/<项目名>/`（规避共享存储权限问题）
 - 安装 JDK 17 / wget / unzip / aapt / git
-- 下载并配置 Android SDK 命令行工具
+- 下载并配置 Android SDK 命令行工具到 `~/termux-apk-builder/android-sdk/`
 - 接受 SDK 许可并安装 `platform-tools`、`platforms;android-34`、`build-tools;34.0.0`
 - 强制 Gradle 使用 Termux 自带的 **ARM 版 aapt2**（规避 bionic 环境下的 aapt2 崩溃）
 - 限制 JVM 堆内存为 2G，避免被系统杀进程
 - 执行 `./gradlew assembleDebug --no-daemon`
-- 自动定位生成的 APK，复制到手机 `Download/` 和 Termux `~/`
+- 自动定位生成的 APK，复制到手机 `Download/` 和项目目录
 - 输出完整路径汇总：输入 / 副本 / 产物 / 缓存 / 本次新增文件
 
 适合 **没有电脑**、只有一台 Android 手机，却想自己编译 APK（尤其 Xposed / LSPosed 模块）的用户。
@@ -102,8 +103,8 @@ https://raw.githubusercontent.com/1Charizard/termux-apk-builder/main/build.sh
 ```bash
 pkg install -y git
 git clone https://github.com/1Charizard/termux-apk-builder.git
-cd termux-apk-builder
-chmod +x build.sh
+cp termux-apk-builder/build.sh ~/build.sh
+chmod +x ~/build.sh
 ```
 
 #### 步骤 2：把文件放到 Termux 可访问的位置
@@ -122,7 +123,7 @@ cp /sdcard/Download/build.sh ~/build.sh
 chmod +x ~/build.sh
 ```
 
-如果是 `git clone` 方式，直接进入仓库目录即可，跳过这步。
+如果是 `git clone` 方式，直接复制 `build.sh` 到 `~/` 即可，跳过这步。
 
 #### 步骤 3：运行
 
@@ -155,20 +156,17 @@ bash ~/build.sh
 
 ### 卸载
 
-如需清理：
+清理所有脚本产生的文件：
 
 ```bash
 rm -f ~/build.sh
-rm -f ~/apk_build_last.log
-rm -rf ~/build_work          # 工作副本
-rm -rf ~/android-sdk         # Android SDK（可选，占空间较大）
-rm -rf ~/.gradle             # Gradle 缓存（可选）
+rm -rf ~/termux-apk-builder
 ```
 
-或 `git clone` 方式直接删仓库目录：
+`~/storage` 是 Termux 系统软链接，**不要删除**（影响其他 Termux 功能）。如需清理：
 
 ```bash
-rm -rf ~/termux-apk-builder
+rm -rf ~/storage          # 下次 termux-setup-storage 会重建
 ```
 
 ---
@@ -183,7 +181,11 @@ rm -rf ~/termux-apk-builder
 | 🛡️ 权限处理 | 首次自动触发 `termux-setup-storage` 弹窗 |
 | 🧩 aapt2 override | 自动写入 `android.aapt2FromMavenOverride`，解决 ARM 架构兼容 |
 | 💾 内存保护 | 自动写入 `org.gradle.jvmargs=-Xmx2g` |
-| 📋 完整日志 | 全程输出同时写入 `~/apk_build_last.log` |
+| 🗂️ 目录集中 | 所有数据收纳到 `~/termux-apk-builder/`，根目录只有 `build.sh` |
+| 🧽 每次清脏缓存 | 每次构建前清理构建缓存，避免上次失败影响下次 |
+| 🔄 更新检测 | 启动时非侵入式提示新版本，可忽略继续使用 |
+| 🚨 失败诊断 | 构建失败给出 5 条排查清单 + 可选清理依赖缓存 |
+| 📋 完整日志 | 全程输出同时写入 `~/termux-apk-builder/apk_build_last.log` |
 | 🔍 路径追踪 | 构建结束输出：输入 → 副本 → 产物 → 缓存 → 新增文件 |
 | ❗ 明确报错 | 关键步骤失败时给出具体原因和修复建议 |
 
@@ -207,10 +209,11 @@ bash ~/build.sh
 运行后终端提示：
 
 ```
-==========================================
-  APK 交互式构建脚本
+============================================
+  APK 交互式构建脚本   v2.3.0
   构建时间: 2026-xx-xx xx:xx:xx
-==========================================
+  数据目录: /data/data/com.termux/files/home/termux-apk-builder
+============================================
 
 请粘贴项目根目录路径（含 gradlew / build.gradle 的那一层），回车：
 ```
@@ -218,7 +221,7 @@ bash ~/build.sh
 粘贴路径（例如 `/sdcard/源码/WechatXposedHook-main`）后回车，脚本自动执行 7 个步骤：
 
 ```
-[1/7] 复制源码到 Termux 内部目录
+[1/7] 复制源码到工作目录
 [2/7] 检查基础依赖
 [3/7] 配置 Android SDK
 [4/7] 接受 SDK 许可
@@ -233,9 +236,9 @@ bash ~/build.sh
 
 | 位置 | 路径 | 用途 |
 |---|---|---|
-| 手机文件管理器 | `/sdcard/Download/xxx.apk` | 直接点击安装 |
-| Termux 家目录 | `~/xxx.apk` | 命令行操作 |
-| 项目构建目录 | `~/build_work/<项目名>/app/build/outputs/apk/debug/` | 原始产物 |
+| 手机文件管理器 | `/sdcard/Download/<项目>-debug.apk` | 直接点击安装 |
+| 项目工作目录 | `~/termux-apk-builder/<项目名>/<项目>-debug.apk` | 留存副本 |
+| 原始构建输出 | `~/termux-apk-builder/<项目名>/app/build/outputs/apk/debug/` | 原始产物 |
 
 ### 构建报告
 
@@ -245,34 +248,65 @@ bash ~/build.sh
 2. **本次构建新增文件**（通过时间戳精确识别，分类列出）
 3. **大总结**（一句话概括输入、工具、产物、位置、耗时、大小）
 
-完整输出同时保存到 `~/apk_build_last.log`。
+完整输出同时保存到 `~/termux-apk-builder/apk_build_last.log`。
 
 ---
 
 ## 🗂️ 目录结构
 
-构建过程涉及的所有路径：
+所有数据都集中在 `~/termux-apk-builder/`，根目录只有 `build.sh` 和 Termux 系统项：
 
 ```
-~/                                    # Termux 家目录
-├── build.sh                          # 本脚本
-├── apk_build_last.log                # 最近一次构建完整日志
-├── build_work/                       # 工作副本（按项目名分目录）
-│   └── <项目名>/
-│       ├── app/build/outputs/apk/    # APK 原始产物
-│       └── ...
-├── android-sdk/                      # Android SDK
-│   ├── cmdline-tools/latest/
-│   ├── platform-tools/
-│   ├── platforms/android-34/
-│   └── build-tools/34.0.0/
-├── .gradle/                          # Gradle 缓存
-│   ├── caches/
-│   ├── wrapper/
-│   ├── daemon/
-│   └── gradle.properties             # 全局配置（aapt2 override）
-└── storage/downloads/                # 手机 Download 目录（软链接）
+~/                                          # Termux 家目录
+├── build.sh                                # 本脚本（从这里运行）
+├── termux-apk-builder/                     # 唯一数据目录
+│   ├── android-sdk/                        # Android SDK
+│   │   ├── cmdline-tools/latest/
+│   │   ├── platform-tools/
+│   │   ├── platforms/android-34/
+│   │   └── build-tools/34.0.0/
+│   ├── .gradle/                            # Gradle 用户目录（GRADLE_USER_HOME）
+│   │   ├── caches/
+│   │   │   ├── modules-2/                  # 下载的依赖（保留）
+│   │   │   ├── build-cache-1/              # 构建产物缓存（每次清）
+│   │   │   ├── transforms-3/               # 依赖转换缓存（每次清）
+│   │   │   └── journal-1/                  # 索引日志（每次清）
+│   │   ├── wrapper/                        # Gradle 发行版本体
+│   │   ├── daemon/                         # 守护进程日志
+│   │   └── gradle.properties               # aapt2 override 配置
+│   ├── ct_tmp/                             # SDK 解压临时目录（每次清）
+│   ├── .build_banner                       # banner 缓存
+│   ├── .build_marker                       # 构建时间戳标记
+│   ├── apk_build_last.log                  # 最近一次构建完整日志
+│   │
+│   ├── <项目名>/                            # 当前 / 历史项目工作目录
+│   │   ├── gradlew
+│   │   ├── build.gradle
+│   │   ├── settings.gradle
+│   │   ├── gradle.properties
+│   │   ├── app/
+│   │   │   ├── build.gradle
+│   │   │   └── build/outputs/apk/debug/    # APK 原始产物
+│   │   └── <项目>-debug.apk                # APK 副本
+│   │
+│   └── <历史项目>/                          # 之前编译的项目保留
+│
+└── storage/                                # Termux 系统软链接（不可移动）
+    ├── shared → /storage/emulated/0
+    ├── downloads → /storage/emulated/0/Download
+    └── ...
 ```
+
+### 每次构建前清理范围
+
+| 清理 | 保留 |
+|---|---|
+| `~/termux-apk-builder/<当前项目>/`（清空后重新 cp） | `android-sdk/` |
+| `~/termux-apk-builder/ct_tmp/` | `.gradle/wrapper/` |
+| `~/termux-apk-builder/.build_marker` | `.gradle/caches/modules-2/` |
+| `.gradle/caches/{build-cache-1,transforms-3,journal-1}` | `.gradle/gradle.properties` |
+| | 历史项目目录 |
+| | 日志、banner |
 
 ---
 
@@ -293,7 +327,7 @@ termux-setup-storage
 项目 `build.gradle` 里的 `compileSdk` 与脚本默认的 `android-34` 不一致。手动补装：
 
 ```bash
-export ANDROID_HOME=$HOME/android-sdk
+export ANDROID_HOME=$HOME/termux-apk-builder/android-sdk
 export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$PATH
 sdkmanager "platforms;android-33"
 ```
@@ -321,19 +355,28 @@ org.gradle.jvmargs=-Xmx1g
 
 或关闭后台应用、清内存后重跑。
 
-### 6. 项目包含 NDK / C++ 原生代码
+### 6. 构建失败提示清理依赖缓存，选 y 还是 N？
+
+脚本会在构建失败时询问是否清理 `modules-2`（下载的依赖缓存，几百 MB）：
+
+- **选 y**：彻底清理依赖，下次运行会重新下载。适合怀疑依赖损坏的情况，但会耗流量和时间
+- **选 N / 直接回车**：保留依赖，只清理构建缓存（每次自动清），通常足够
+
+建议先按 N 试一次，还失败再选 y。
+
+### 7. 项目包含 NDK / C++ 原生代码
 
 **手机端基本不可行**。NDK 交叉编译对 CPU 架构、工具链、内存要求都很高，脚本不保证成功。
 
-### 7. 脚本对 AOSP 源码片段无效
+### 8. 脚本对 AOSP 源码片段无效
 
 脚本假设项目是标准 Gradle 项目（有 `gradlew` 或 `build.gradle`）。AOSP 构建系统（`Android.mk` / `Android.bp` / `mm` / `soong`）无法用本脚本处理。
 
-### 8. root 用户可以跑吗？
+### 9. root 用户可以跑吗？
 
 可以，但**不建议**。root 环境下 `PATH`、`JAVA_HOME`、`ANDROID_HOME` 经常缺失，反而报错更多。用普通 Termux 用户即可。root 的真正用途是把 APK 装成系统应用或打 Magisk 模块，与本脚本无关。
 
-### 9. `curl` 命令报 `command not found`
+### 10. `curl` 命令报 `command not found`
 
 Termux 默认带 curl。如果确实没有：
 
@@ -341,7 +384,7 @@ Termux 默认带 curl。如果确实没有：
 pkg install -y curl
 ```
 
-### 10. 编译出的 Xposed 模块装上不生效？
+### 11. 编译出的 Xposed 模块装上不生效？
 
 脚本只负责**编译 APK**。Xposed / LSPosed 模块还需要：
 
@@ -350,6 +393,42 @@ pkg install -y curl
 - 重启目标应用（或手机）
 
 没有这些，APK 能装但不会工作。
+
+### 12. 上次构建失败，下次能自动恢复吗？
+
+**能**。脚本每次构建前会清理：
+
+- 当前项目目录（重新从源目录复制）
+- Gradle 构建缓存（`build-cache-1`、`transforms-3`、`journal-1`）
+
+所以每次都是干净状态，失败不会污染下次。
+
+### 13. 历史项目占空间怎么清？
+
+`~/termux-apk-builder/<项目名>/` 里每次编译后会保留，方便对比。不想留可以手动删：
+
+```bash
+# 删除某个项目
+rm -rf ~/termux-apk-builder/<项目名>
+
+# 删除所有历史项目（保留 SDK、Gradle 缓存）
+find ~/termux-apk-builder -maxdepth 1 -type d \
+  -not -name 'android-sdk' -not -name '.gradle' -not -name 'ct_tmp' \
+  -exec rm -rf {} +
+```
+
+### 14. 更新提示不出现 / 一直出现
+
+发布新版本时**必须同时改两处**：
+
+- 仓库 `VERSION` 文件（给用户看"有新版本"）
+- `build.sh` 里的 `SCRIPT_VERSION`（脚本自身版本）
+
+只改一处会导致提示异常。两处一致时，最新版用户不会看到提示，旧版用户会看到。
+
+### 15. `~/storage` 能移到 `~/termux-apk-builder/` 吗？
+
+**不能**。`~/storage` 是 `termux-setup-storage` 创建的软链接集合（指向 `/storage/emulated/0`），移动会让所有路径失效。它不属于脚本产生的"杂乱文件"，是 Termux 系统的必要占位。
 
 ---
 
@@ -360,6 +439,18 @@ pkg install -y curl
 - 只构建 `assembleDebug`，Release 需自行签名
 - 含 NDK 原生代码的项目失败率较高
 - 非标准 Gradle 项目（Maven / Ant / 手工 javac）不支持
+- `~/storage` 不可移动到 `~/termux-apk-builder/`
+
+---
+
+## 🔄 版本历史
+
+| 版本 | 主要变化 |
+|---|---|
+| v2.3.0 | 工作副本移到 `~/termux-apk-builder/<项目名>/`，历史项目保留，APK 副本放项目目录内 |
+| v2.2.x | 数据集中到 `~/termux-apk-builder/`，`GRADLE_USER_HOME` 重定向，移除内联迁移逻辑 |
+| v2.0.0 | 引入自动更新检测、每次清脏缓存、失败询问清理依赖 |
+| v1.x | 初始版本：交互式构建 + 完整路径报告 |
 
 ---
 
