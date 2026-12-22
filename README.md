@@ -13,7 +13,11 @@
 2. 复制下面这一行命令执行：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/1Charizard/termux-apk-builder/main/build.sh -o ~/build.sh && bash ~/build.sh
+curl -fsSL https://raw.githubusercontent.com/1Charizard/termux-apk-builder/main/build.sh -o ~/build.sh
+```
+如何启动？
+```
+bash ~/build.sh
 ```
 
 3. 按提示粘贴你的 Gradle 项目路径（含 `gradlew` / `build.gradle` 的那一层），回车
@@ -59,10 +63,10 @@ curl -fsSL https://raw.githubusercontent.com/1Charizard/termux-apk-builder/main/
 bash ~/build.sh
 ```
 
-**更新到最新版**（重新拉取并运行）：
+**更新到最新版**：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/1Charizard/termux-apk-builder/main/build.sh -o ~/build.sh && bash ~/build.sh
+curl -fsSL https://raw.githubusercontent.com/1Charizard/termux-apk-builder/main/build.sh -o ~/build.sh
 ```
 
 > **原理**：`curl` 把脚本下载到 `~/build.sh`，`&&` 保证下载成功才执行，`bash ~/build.sh` 的 stdin 仍是终端，脚本里的 `read` 能正常等待你粘贴路径。
