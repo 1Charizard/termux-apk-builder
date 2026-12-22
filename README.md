@@ -43,7 +43,7 @@ curl -fsSL https://raw.githubusercontent.com/1Charizard/termux-apk-builder/main/
 
 提供两种部署方式，任选其一。
 
-### 方式一：一键云端部署（推荐，最省事）
+### 方式一（推荐）
 
 无需 clone、无需手动下载，复制下面这一行到 Termux 回车即可：
 
@@ -71,7 +71,7 @@ curl -fsSL https://raw.githubusercontent.com/1Charizard/termux-apk-builder/main/
 
 ---
 
-### 方式二：手动下载部署（适合想读源码 / 离线使用 / 想改脚本的用户）
+### 方式二：手动下载
 
 #### 步骤 1：获取脚本文件
 
@@ -138,7 +138,7 @@ bash ~/build.sh
 
 ### 两种方式对比
 
-| | 方式一：一键云端 | 方式二：手动部署 |
+| | 方式一 | 方式二：手动 |
 |---|---|---|
 | 命令长度 | 一行（90 字符） | 3~5 行 |
 | 适合人群 | 快速上手、不想折腾 | 想读源码、离线使用、想改脚本 |
